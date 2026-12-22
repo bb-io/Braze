@@ -3,12 +3,6 @@ using Blackbird.Applications.SDK.Blueprints.Interfaces.CMS;
 
 namespace Apps.Braze.Models.Content
 {
-    public class ContentUpdatedMultipleResponse : IMultiDownloadableContentOutput<ContentUpdatedItem>
-    {
-        [Display("Items")]
-        public List<ContentUpdatedItem> Items { get; set; } = [];
-    }
-
     public class ContentUpdatedItem : IDownloadContentInput
     {
         [Display("Content ID")]

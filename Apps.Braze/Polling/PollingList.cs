@@ -3,6 +3,7 @@ using Apps.Braze.Models.Campaigns;
 using Apps.Braze.Models.Canvas;
 using Apps.Braze.Models.General;
 using Apps.Braze.Polling.Memory;
+using Blackbird.Applications.Sdk.Common;
 using Blackbird.Applications.Sdk.Common.Exceptions;
 using Blackbird.Applications.Sdk.Common.Invocation;
 using Blackbird.Applications.Sdk.Common.Polling;
@@ -16,8 +17,8 @@ namespace Apps.Braze.Polling;
 [PollingEventList]
 public class PollingList(InvocationContext invocationContext) : Invocable(invocationContext)
 {
-    [PollingEvent("On canvas updated", Description = "Triggers when a canvas is updated")]
-    public async Task<PollingEventResponse<DateMemory, PollingCanvasResponse>> OnCanvasUpdated(
+    [PollingEvent("On canvas updated", Description = "Triggers when a canvas is updated. Each canvas starts its own flight"), MultipleEvents]
+    public async Task<PollingEventResponse<DateMemory, List<CanvasDto>>> OnCanvasUpdated(
         PollingEventRequest<DateMemory> request)
     {
         try
@@ -31,8 +32,8 @@ public class PollingList(InvocationContext invocationContext) : Invocable(invoca
         }
     }
 
-    [PollingEvent("On campaign updated" , Description = "Triggers when a campaign is updated")]
-    public async Task<PollingEventResponse<DateMemory, PollingCampaignResponse>> OnCampaignUpdated(PollingEventRequest<DateMemory> request)
+    [PollingEvent("On campaign updated", Description = "Triggers when a campaign is updated. Each campaign starts its own flight"), MultipleEvents]
+    public async Task<PollingEventResponse<DateMemory, List<ListCampaign>>> OnCampaignUpdated(PollingEventRequest<DateMemory> request)
     {
         try
         {
@@ -45,8 +46,8 @@ public class PollingList(InvocationContext invocationContext) : Invocable(invoca
         }
     }
 
-    [PollingEvent("On campaign message tag added", Description = "Triggers when a campaign message tag is added")]
-    public async Task<PollingEventResponse<DateMemory, PollingCampaignResponse>> OnCampaignTagAdded(
+    [PollingEvent("On campaign message tag added", Description = "Triggers when a campaign with one of the specified tags is updated. Each campaign starts its own flight"), MultipleEvents]
+    public async Task<PollingEventResponse<DateMemory, List<ListCampaign>>> OnCampaignTagAdded(
         PollingEventRequest<DateMemory> request,
         [PollingEventParameter] PollingCampaignRequest input)
     {
@@ -62,8 +63,8 @@ public class PollingList(InvocationContext invocationContext) : Invocable(invoca
     }
 
     [PollingEvent("On campaign message translation added or updated",
-        Description = "Triggers when a campaign message is updated")]
-    public async Task<PollingEventResponse<CampaignMessageMemory, PollingCampaignMessageContentResponse>>
+        Description = "Triggers when a translation of a campaign message is added or updated. Each message starts its own flight"), MultipleEvents]
+    public async Task<PollingEventResponse<CampaignMessageMemory, List<ListCampaignMessageDto>>>
         OnCampaignMessageContentUpdated(
             PollingEventRequest<CampaignMessageMemory> request,
             [PollingEventParameter] PollingCampaignMessageContentRequest input)
@@ -79,8 +80,8 @@ public class PollingList(InvocationContext invocationContext) : Invocable(invoca
         }
     }
 
-    [PollingEvent("On email template tag added", Description = "Triggers when a email template tag is added")]
-    public async Task<PollingEventResponse<DateMemory, PollingEmailTemplateResponse>> OnEmailTemplateTagAdded(
+    [PollingEvent("On email template tag added", Description = "Triggers when an email template with one of the specified tags is updated. Each email template starts its own flight"), MultipleEvents]
+    public async Task<PollingEventResponse<DateMemory, List<ListTemplate>>> OnEmailTemplateTagAdded(
         PollingEventRequest<DateMemory> request,
         [PollingEventParameter] PollingEmailTemplateRequest input)
     {
@@ -95,8 +96,8 @@ public class PollingList(InvocationContext invocationContext) : Invocable(invoca
         }
     }
 
-    [PollingEvent("On canvas message tag added", Description = "Triggers when a canvas message tag is added")]
-    public Task<PollingEventResponse<DateMemory, CanvasListDto>> OnCanvasTagAdded(
+    [PollingEvent("On canvas message tag added", Description = "Triggers when a canvas with one of the specified tags is updated. Each canvas starts its own flight"), MultipleEvents]
+    public Task<PollingEventResponse<DateMemory, List<CanvasDto>>> OnCanvasTagAdded(
         PollingEventRequest<DateMemory> request,
         [PollingEventParameter] PollingCanvasRequest input)
     {
@@ -111,7 +112,7 @@ public class PollingList(InvocationContext invocationContext) : Invocable(invoca
         }
     }
     
-    private async Task<PollingEventResponse<DateMemory, CanvasListDto>> HandleCanvasTagPolling(
+    private async Task<PollingEventResponse<DateMemory, List<CanvasDto>>> HandleCanvasTagPolling(
         PollingEventRequest<DateMemory> request,
         PollingCanvasRequest input)
     {
@@ -147,7 +148,7 @@ public class PollingList(InvocationContext invocationContext) : Invocable(invoca
         {
             if (request.Memory == null)
             {
-                return new PollingEventResponse<DateMemory, CanvasListDto>
+                return new PollingEventResponse<DateMemory, List<CanvasDto>>
                 {
                     FlyBird = false,
                     Memory = new DateMemory
@@ -157,7 +158,7 @@ public class PollingList(InvocationContext invocationContext) : Invocable(invoca
                 };
             }
 
-            return new PollingEventResponse<DateMemory, CanvasListDto>
+            return new PollingEventResponse<DateMemory, List<CanvasDto>>
             {
                 FlyBird = false,
                 Memory = request.Memory
@@ -167,7 +168,7 @@ public class PollingList(InvocationContext invocationContext) : Invocable(invoca
         if (request.Memory == null)
         {
             var maxDate = canvases.Max(c => c.LastEdited);
-            return new PollingEventResponse<DateMemory, CanvasListDto>
+            return new PollingEventResponse<DateMemory, List<CanvasDto>>
             {
                 FlyBird = false,
                 Memory = new DateMemory
@@ -183,7 +184,7 @@ public class PollingList(InvocationContext invocationContext) : Invocable(invoca
 
         if (!updated.Any())
         {
-            return new PollingEventResponse<DateMemory, CanvasListDto>
+            return new PollingEventResponse<DateMemory, List<CanvasDto>>
             {
                 FlyBird = false,
                 Memory = request.Memory
@@ -193,19 +194,16 @@ public class PollingList(InvocationContext invocationContext) : Invocable(invoca
         var newMax = updated.Max(c => c.LastEdited);
         request.Memory.LastInteractionDate = newMax;
 
-        return new PollingEventResponse<DateMemory, CanvasListDto>
+        return new PollingEventResponse<DateMemory, List<CanvasDto>>
         {
             FlyBird = true,
             Memory = request.Memory,
-            Result = new CanvasListDto
-            {
-                Canvases = updated
-            }
+            Result = updated
         };
     }
 
 
-    private async Task<PollingEventResponse<DateMemory, PollingCampaignResponse>> HandleCampaignTagPolling(
+    private async Task<PollingEventResponse<DateMemory, List<ListCampaign>>> HandleCampaignTagPolling(
         PollingEventRequest<DateMemory> request,
         PollingCampaignRequest input)
     {
@@ -260,14 +258,14 @@ public class PollingList(InvocationContext invocationContext) : Invocable(invoca
         {
             if (request.Memory == null)
             {
-                return new PollingEventResponse<DateMemory, PollingCampaignResponse>
+                return new PollingEventResponse<DateMemory, List<ListCampaign>>
                 {
                     FlyBird = false,
                     Memory = new DateMemory { LastInteractionDate = DateTime.UtcNow }
                 };
             }
 
-            return new PollingEventResponse<DateMemory, PollingCampaignResponse>
+            return new PollingEventResponse<DateMemory, List<ListCampaign>>
             {
                 FlyBird = false,
                 Memory = request.Memory
@@ -277,7 +275,7 @@ public class PollingList(InvocationContext invocationContext) : Invocable(invoca
         if (request.Memory == null)
         {
             var maxDate = allCampaigns.Max(c => c.LastEdited);
-            return new PollingEventResponse<DateMemory, PollingCampaignResponse>
+            return new PollingEventResponse<DateMemory, List<ListCampaign>>
             {
                 FlyBird = false,
                 Memory = new DateMemory { LastInteractionDate = maxDate }
@@ -286,11 +284,12 @@ public class PollingList(InvocationContext invocationContext) : Invocable(invoca
 
         var updated = allCampaigns
             .Where(c => c.LastEdited > request.Memory.LastInteractionDate)
-            .ToArray();
+            .DistinctBy(c => c.Id)
+            .ToList();
 
         if (!updated.Any())
         {
-            return new PollingEventResponse<DateMemory, PollingCampaignResponse>
+            return new PollingEventResponse<DateMemory, List<ListCampaign>>
             {
                 FlyBird = false,
                 Memory = request.Memory
@@ -299,16 +298,16 @@ public class PollingList(InvocationContext invocationContext) : Invocable(invoca
 
         // Does it make sense to set it to max of all or max of updated only? This is a polling event that triggers every 5 minutes
         request.Memory.LastInteractionDate = updated.Max(c => c.LastEdited);
-        return new PollingEventResponse<DateMemory, PollingCampaignResponse>
+        return new PollingEventResponse<DateMemory, List<ListCampaign>>
         {
             FlyBird = true,
             Memory = request.Memory,
-            Result = new PollingCampaignResponse(updated)
+            Result = updated
         };
     }
 
 
-    private async Task<PollingEventResponse<CampaignMessageMemory, PollingCampaignMessageContentResponse>> HandleCampaignMessageContentPolling(
+    private async Task<PollingEventResponse<CampaignMessageMemory, List<ListCampaignMessageDto>>> HandleCampaignMessageContentPolling(
         PollingEventRequest<CampaignMessageMemory> request,
         PollingCampaignMessageContentRequest input)
     {
@@ -331,7 +330,7 @@ public class PollingList(InvocationContext invocationContext) : Invocable(invoca
         {
             var memory = request.Memory ?? new CampaignMessageMemory { LastInteractionDate = DateTime.UtcNow };
 
-            return new PollingEventResponse<CampaignMessageMemory, PollingCampaignMessageContentResponse>
+            return new PollingEventResponse<CampaignMessageMemory, List<ListCampaignMessageDto>>
             {
                 FlyBird = false,
                 Memory = memory
@@ -342,7 +341,7 @@ public class PollingList(InvocationContext invocationContext) : Invocable(invoca
         if (request.Memory == null)
         {
             var maxDate = campaigns.Max(c => c.LastEdited);
-            return new PollingEventResponse<CampaignMessageMemory, PollingCampaignMessageContentResponse>
+            return new PollingEventResponse<CampaignMessageMemory, List<ListCampaignMessageDto>>
             {
                 FlyBird = false,
                 Memory = new CampaignMessageMemory { LastInteractionDate = maxDate }
@@ -355,7 +354,7 @@ public class PollingList(InvocationContext invocationContext) : Invocable(invoca
 
         if (updatedCampaigns.Count == 0)
         {
-            return new PollingEventResponse<CampaignMessageMemory, PollingCampaignMessageContentResponse>
+            return new PollingEventResponse<CampaignMessageMemory, List<ListCampaignMessageDto>>
             {
                 FlyBird = false,
                 Memory = request.Memory
@@ -434,16 +433,16 @@ public class PollingList(InvocationContext invocationContext) : Invocable(invoca
         }
 
         request.Memory.LastInteractionDate = lastInteractionDate;
-        return new PollingEventResponse<CampaignMessageMemory, PollingCampaignMessageContentResponse>
+        return new PollingEventResponse<CampaignMessageMemory, List<ListCampaignMessageDto>>
         {
-            FlyBird = true,
+            FlyBird = updatedMessages.Count > 0,
             Memory = request.Memory,
-            Result = new PollingCampaignMessageContentResponse(updatedMessages)
+            Result = updatedMessages
         };
     }
 
 
-    private async Task<PollingEventResponse<DateMemory, PollingEmailTemplateResponse>> HandleEmailTemplateTagPolling(
+    private async Task<PollingEventResponse<DateMemory, List<ListTemplate>>> HandleEmailTemplateTagPolling(
         PollingEventRequest<DateMemory> request,
         PollingEmailTemplateRequest input)
     {
@@ -479,14 +478,14 @@ public class PollingList(InvocationContext invocationContext) : Invocable(invoca
         {
             if (request.Memory == null)
             {
-                return new PollingEventResponse<DateMemory, PollingEmailTemplateResponse>
+                return new PollingEventResponse<DateMemory, List<ListTemplate>>
                 {
                     FlyBird = false,
                     Memory = new DateMemory { LastInteractionDate = DateTime.UtcNow }
                 };
             }
 
-            return new PollingEventResponse<DateMemory, PollingEmailTemplateResponse>
+            return new PollingEventResponse<DateMemory, List<ListTemplate>>
             {
                 FlyBird = false,
                 Memory = request.Memory
@@ -496,7 +495,7 @@ public class PollingList(InvocationContext invocationContext) : Invocable(invoca
         if (request.Memory == null)
         {
             var maxDate = templates.Max(c => c.UpdatedAt);
-            return new PollingEventResponse<DateMemory, PollingEmailTemplateResponse>
+            return new PollingEventResponse<DateMemory, List<ListTemplate>>
             {
                 FlyBird = false,
                 Memory = new DateMemory { LastInteractionDate = maxDate }
@@ -505,11 +504,11 @@ public class PollingList(InvocationContext invocationContext) : Invocable(invoca
 
         var updated = templates
             .Where(c => c.UpdatedAt > request.Memory.LastInteractionDate)
-            .ToArray();
+            .ToList();
 
         if (!updated.Any())
         {
-            return new PollingEventResponse<DateMemory, PollingEmailTemplateResponse>
+            return new PollingEventResponse<DateMemory, List<ListTemplate>>
             {
                 FlyBird = false,
                 Memory = request.Memory
@@ -517,15 +516,15 @@ public class PollingList(InvocationContext invocationContext) : Invocable(invoca
         }
 
         request.Memory.LastInteractionDate = updated.Max(c => c.UpdatedAt);
-        return new PollingEventResponse<DateMemory, PollingEmailTemplateResponse>
+        return new PollingEventResponse<DateMemory, List<ListTemplate>>
         {
             FlyBird = true,
             Memory = request.Memory,
-            Result = new PollingEmailTemplateResponse(updated)
+            Result = updated
         };
     }
 
-    private async Task<PollingEventResponse<DateMemory, PollingCanvasResponse>> HandleCanvasUpdatedPolling(
+    private async Task<PollingEventResponse<DateMemory, List<CanvasDto>>> HandleCanvasUpdatedPolling(
         PollingEventRequest<DateMemory> request)
     {
         var restRequest = new RestRequest("/canvas/list", Method.Get);
@@ -547,7 +546,7 @@ public class PollingList(InvocationContext invocationContext) : Invocable(invoca
                 ? allCanvases.Max(c => c.LastEdited)
                 : DateTime.UtcNow;
 
-            return new PollingEventResponse<DateMemory, PollingCanvasResponse>
+            return new PollingEventResponse<DateMemory, List<CanvasDto>>
             {
                 FlyBird = false,
                 Memory = new DateMemory { LastInteractionDate = maxDate }
@@ -556,29 +555,29 @@ public class PollingList(InvocationContext invocationContext) : Invocable(invoca
 
         var newCanvases = allCanvases
             .Where(c => c.LastEdited > request.Memory.LastInteractionDate)
-            .ToArray();
+            .ToList();
 
         if (newCanvases.Any())
         {
             var newMax = newCanvases.Max(c => c.LastEdited);
             request.Memory.LastInteractionDate = newMax;
 
-            return new PollingEventResponse<DateMemory, PollingCanvasResponse>
+            return new PollingEventResponse<DateMemory, List<CanvasDto>>
             {
                 FlyBird = true,
                 Memory = request.Memory,
-                Result = new PollingCanvasResponse(newCanvases)
+                Result = newCanvases
             };
         }
 
-        return new PollingEventResponse<DateMemory, PollingCanvasResponse>
+        return new PollingEventResponse<DateMemory, List<CanvasDto>>
         {
             FlyBird = false,
             Memory = request.Memory
         };
     }
 
-    private async Task<PollingEventResponse<DateMemory, PollingCampaignResponse>> HandleCampaignUpdatedPolling(
+    private async Task<PollingEventResponse<DateMemory, List<ListCampaign>>> HandleCampaignUpdatedPolling(
         PollingEventRequest<DateMemory> request)
     {
         var restRequest = new RestRequest("/campaigns/list", Method.Get);
@@ -591,27 +590,27 @@ public class PollingList(InvocationContext invocationContext) : Invocable(invoca
         if (request.Memory == null)
         {
             var max = all.Any() ? all.Max(c => c.LastEdited) : DateTime.UtcNow;
-            return new PollingEventResponse<DateMemory, PollingCampaignResponse>
+            return new PollingEventResponse<DateMemory, List<ListCampaign>>
             {
                 FlyBird = false,
                 Memory = new DateMemory { LastInteractionDate = max }
             };
         }
 
-        var news = all.Where(c => c.LastEdited > request.Memory.LastInteractionDate).ToArray();
+        var news = all.Where(c => c.LastEdited > request.Memory.LastInteractionDate).ToList();
         if (news.Any())
         {
             var max = news.Max(c => c.LastEdited);
             request.Memory.LastInteractionDate = max;
-            return new PollingEventResponse<DateMemory, PollingCampaignResponse>
+            return new PollingEventResponse<DateMemory, List<ListCampaign>>
             {
                 FlyBird = true,
                 Memory = request.Memory,
-                Result = new PollingCampaignResponse(news)
+                Result = news
             };
         }
 
-        return new PollingEventResponse<DateMemory, PollingCampaignResponse>
+        return new PollingEventResponse<DateMemory, List<ListCampaign>>
         {
             FlyBird = false,
             Memory = request.Memory

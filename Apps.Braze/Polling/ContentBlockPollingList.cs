@@ -1,5 +1,6 @@
 using Apps.Braze.Models.ContentBlocks;
 using Apps.Braze.Polling.Memory;
+using Blackbird.Applications.Sdk.Common;
 using Blackbird.Applications.Sdk.Common.Invocation;
 using Blackbird.Applications.Sdk.Common.Polling;
 using RestSharp;
@@ -9,8 +10,8 @@ namespace Apps.Braze.Polling;
 [PollingEventList("Content blocks")]
 public class ContentBlockPollingList(InvocationContext invocationContext) : Invocable(invocationContext)
 {
-    [PollingEvent("On content block tag added", Description = "Triggers when a content block tag is added")]
-    public async Task<PollingEventResponse<DateMemory, ContentBlockPollingResponse>> OnContentBlockTagAdded(
+    [PollingEvent("On content block tag added", Description = "Triggers when a content block with one of the specified tags is updated. Each content block starts its own flight"), MultipleEvents]
+    public async Task<PollingEventResponse<DateMemory, List<ContentBlockListItem>>> OnContentBlockTagAdded(
         PollingEventRequest<DateMemory> request,
         [PollingEventParameter] PollingContentBlockRequest input)
     {
@@ -36,7 +37,7 @@ public class ContentBlockPollingList(InvocationContext invocationContext) : Invo
 
         if (contentBlocks.Count == 0)
         {
-            return new PollingEventResponse<DateMemory, ContentBlockPollingResponse>
+            return new PollingEventResponse<DateMemory, List<ContentBlockListItem>>
             {
                 FlyBird = false,
                 Memory = request.Memory ?? new DateMemory { LastInteractionDate = DateTime.UtcNow }
@@ -45,7 +46,7 @@ public class ContentBlockPollingList(InvocationContext invocationContext) : Invo
 
         if (request.Memory is null)
         {
-            return new PollingEventResponse<DateMemory, ContentBlockPollingResponse>
+            return new PollingEventResponse<DateMemory, List<ContentBlockListItem>>
             {
                 FlyBird = false,
                 Memory = new DateMemory
@@ -56,24 +57,21 @@ public class ContentBlockPollingList(InvocationContext invocationContext) : Invo
         }
 
         request.Memory.LastInteractionDate = contentBlocks.Max(block => block.LastEdited);
-        return new PollingEventResponse<DateMemory, ContentBlockPollingResponse>
+        return new PollingEventResponse<DateMemory, List<ContentBlockListItem>>
         {
             FlyBird = true,
             Memory = request.Memory,
-            Result = new ContentBlockPollingResponse
-            {
-                ContentBlocks = contentBlocks.OrderBy(block => block.LastEdited).ToList()
-            }
+            Result = contentBlocks.OrderBy(block => block.LastEdited).ToList()
         };
     }
 
-    [PollingEvent("On content block updated", Description = "Triggers when one or more content blocks are updated")]
-    public async Task<PollingEventResponse<DateMemory, ContentBlockPollingResponse>> OnContentBlockUpdated(
+    [PollingEvent("On content block updated", Description = "Triggers when a content block is updated. Each content block starts its own flight"), MultipleEvents]
+    public async Task<PollingEventResponse<DateMemory, List<ContentBlockListItem>>> OnContentBlockUpdated(
         PollingEventRequest<DateMemory> request)
     {
         if (request.Memory is null)
         {
-            return new PollingEventResponse<DateMemory, ContentBlockPollingResponse>
+            return new PollingEventResponse<DateMemory, List<ContentBlockListItem>>
             {
                 FlyBird = false,
                 Memory = new DateMemory { LastInteractionDate = DateTime.UtcNow }
@@ -83,7 +81,7 @@ public class ContentBlockPollingList(InvocationContext invocationContext) : Invo
         var contentBlocks = await GetContentBlocks(request.Memory.LastInteractionDate);
         if (contentBlocks.Count == 0)
         {
-            return new PollingEventResponse<DateMemory, ContentBlockPollingResponse>
+            return new PollingEventResponse<DateMemory, List<ContentBlockListItem>>
             {
                 FlyBird = false,
                 Memory = request.Memory
@@ -91,14 +89,11 @@ public class ContentBlockPollingList(InvocationContext invocationContext) : Invo
         }
 
         request.Memory.LastInteractionDate = contentBlocks.Max(block => block.LastEdited);
-        return new PollingEventResponse<DateMemory, ContentBlockPollingResponse>
+        return new PollingEventResponse<DateMemory, List<ContentBlockListItem>>
         {
             FlyBird = true,
             Memory = request.Memory,
-            Result = new ContentBlockPollingResponse
-            {
-                ContentBlocks = contentBlocks.OrderBy(block => block.LastEdited).ToList()
-            }
+            Result = contentBlocks.OrderBy(block => block.LastEdited).ToList()
         };
     }
 
@@ -129,6 +124,6 @@ public class ContentBlockPollingList(InvocationContext invocationContext) : Invo
             offset += pageSize;
         }
 
-        return result;
+        return result.DistinctBy(block => block.ContentBlockId).ToList();
     }
 }
