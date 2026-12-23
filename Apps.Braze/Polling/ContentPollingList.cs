@@ -3,6 +3,7 @@ using Apps.Braze.Models.Canvas;
 using Apps.Braze.Models.Content;
 using Apps.Braze.Models.ContentBlocks;
 using Apps.Braze.Polling.Memory;
+using Blackbird.Applications.Sdk.Common;
 using Blackbird.Applications.Sdk.Common.Invocation;
 using Blackbird.Applications.Sdk.Common.Polling;
 using Blackbird.Applications.SDK.Blueprints;
@@ -13,19 +14,19 @@ namespace Apps.Braze.Polling
     [PollingEventList("Content")]
     public class ContentPollingList(InvocationContext invocationContext) : Invocable(invocationContext)
     {
-        [BlueprintEventDefinition(BlueprintEvent.ContentCreatedOrUpdatedMultiple)]
-        [PollingEvent("On content updated", Description = "Triggers with a list of campaigns, canvases, and content blocks updated")]
-        public Task<PollingEventResponse<DateMemory, ContentUpdatedMultipleResponse>> OnContentCreatedOrUpdatedMultiple(PollingEventRequest<DateMemory> request,
+        [BlueprintEventDefinition(BlueprintEvent.ContentCreatedOrUpdated)]
+        [PollingEvent("On content updated", Description = "Triggers when a campaign, canvas, or content block is updated. Each content item starts its own flight"), MultipleEvents]
+        public Task<PollingEventResponse<DateMemory, List<ContentUpdatedItem>>> OnContentCreatedOrUpdatedMultiple(PollingEventRequest<DateMemory> request,
             [PollingEventParameter] PollingContentTypesOptionalFilter filter)
             => HandleContentUpdatedMultipleAsync(request, filter);
 
-        private async Task<PollingEventResponse<DateMemory, ContentUpdatedMultipleResponse>> HandleContentUpdatedMultipleAsync(PollingEventRequest<DateMemory> request, PollingContentTypesOptionalFilter filter)
+        private async Task<PollingEventResponse<DateMemory, List<ContentUpdatedItem>>> HandleContentUpdatedMultipleAsync(PollingEventRequest<DateMemory> request, PollingContentTypesOptionalFilter filter)
         {
             var isFirstRun = request.Memory is null;
             var memory = InitializeMemory(request.Memory);
             if (isFirstRun)
             {
-                return new PollingEventResponse<DateMemory, ContentUpdatedMultipleResponse>
+                return new PollingEventResponse<DateMemory, List<ContentUpdatedItem>>
                 {
                     FlyBird = false,
                     Memory = memory
@@ -36,7 +37,7 @@ namespace Apps.Braze.Polling
 
             if (!result.HasUpdates)
             {
-                return new PollingEventResponse<DateMemory, ContentUpdatedMultipleResponse>
+                return new PollingEventResponse<DateMemory, List<ContentUpdatedItem>>
                 {
                     FlyBird = false,
                     Memory = result.Memory
@@ -50,11 +51,11 @@ namespace Apps.Braze.Polling
                 .Select(x => x.Item)
                 .ToList();
 
-            return new PollingEventResponse<DateMemory, ContentUpdatedMultipleResponse>
+            return new PollingEventResponse<DateMemory, List<ContentUpdatedItem>>
             {
                 FlyBird = true,
                 Memory = result.Memory,
-                Result = new ContentUpdatedMultipleResponse { Items = items }
+                Result = items
             };
         }
 
@@ -144,6 +145,7 @@ namespace Apps.Braze.Polling
 
             return contentBlocks
                 .Where(block => block.LastEdited > threshold)
+                .DistinctBy(block => block.ContentBlockId)
                 .Select(block => new UpdatedRow(new ContentUpdatedItem
                 {
                     ContentId = block.ContentBlockId,

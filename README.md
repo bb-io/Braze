@@ -97,20 +97,23 @@ Before you can connect you need to make sure that:
 
 ### Events
 
+Each updated item starts its own flight. For example, if three campaigns were
+updated since the previous poll, three flights start, one per campaign.
+
 - **On canvas updated** triggers when a canvas is updated
 - **On campaign updated** triggers when a campaign is updated
-- **On campaign message tag added** triggers when a campaign message tag is
-  added
+- **On campaign message tag added** triggers when a campaign with one of the
+  specified tags is updated
 - **On campaign message translation added or updated** triggers when a campaign message translation is added or updated. If a message hasn't been updated in over a year, this event will trigger again for that message. Please note: if the translation update results in a duplicate translation ID error from the `/campaigns/translations` API, the event will not be triggered
-- **On canvas message tag added** triggers when a canvas message tag is added
+- **On canvas message tag added** triggers when a Canvas with one of the
+  specified tags is updated
 - **On email template tag added** triggers when an email template with one of
   the specified tags is updated
-- **On content block updated** triggers when one or more Content Blocks are
-  updated
+- **On content block updated** triggers when a Content Block is updated
 - **On content block tag added** triggers when a Content Block matching the
   optional Content Block ID and tag filters is updated. When multiple tags are
   supplied, matching any one of them is sufficient
-- **On content updated** triggers when campaigns, Canvases, or Content Blocks are
+- **On content updated** triggers when a campaign, Canvas, or Content Block is
   updated. The content type filter accepts `campaign`, `canvas`, and
   `content_block`
 

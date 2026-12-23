@@ -24,7 +24,7 @@ namespace Tests.Braze
             };
 
             var response = polling.OnCanvasUpdated(request);
-            var canvases = response.Result.Result.Canvases;
+            var canvases = response.Result.Result;
             foreach (var canvas in canvases)
             {
                 Console.WriteLine($"{canvas.Id} - {canvas.Name}");
@@ -47,7 +47,7 @@ namespace Tests.Braze
             };
 
             var response = polling.OnCampaignUpdated(request);
-            var canvases = response.Result.Result.Campaigns;
+            var canvases = response.Result.Result;
             foreach (var canvas in canvases)
             {
                 Console.WriteLine($"{canvas.Id} - {canvas.Name}");
@@ -123,7 +123,7 @@ namespace Tests.Braze
             };
 
             var response = polling.OnCanvasTagAdded(request, canvas);
-            var campaigntags = response.Result.Result.Canvases;
+            var campaigntags = response.Result.Result;
             foreach (var tags in campaigntags)
             {
                 Console.WriteLine($"{tags.Name} - {tags.Id}");
@@ -150,7 +150,7 @@ namespace Tests.Braze
             };
 
             var response = polling.OnEmailTemplateTagAdded(request, campaign);
-            var templtaetags = response.Result.Result.Templates;
+            var templtaetags = response.Result.Result;
             foreach (var tags in templtaetags)
             {
                 Console.WriteLine($"{tags.Name} - {tags.Id}");
